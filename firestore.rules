@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /stars/{starId} {
+      // همه می‌توانند پیام‌های عمومی را بخوانند.
+      allow read: if true;
+      // ثبت تنها با حساب ناشناس Firebase؛ یک پیام برای هر حساب/مرورگر.
+      // متن ۳ تا ۶۰۰ کاراکتر؛ تاریخ از سرور؛ بدون داده اضافی.
+      allow create: if request.auth != null
+        && request.auth.uid == starId
+        && request.resource.data.keys().hasOnly(['text', 'owner', 'createdAt'])
+        && request.resource.data.keys().hasAll(['text', 'owner', 'createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 3
+        && request.resource.data.text.size() <= 600
+        && request.resource.data.createdAt == request.time;
+      // حذف پیام نامناسب تنها از طریق مدیر در Firebase Console.
+      allow update, delete: if false;
+    }
+  }
+}
